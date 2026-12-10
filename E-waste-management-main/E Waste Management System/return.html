@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Return Request - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <style>
+    .container { max-width: 780px; margin: 1.8rem auto; background: var(--bg-card); padding: 2rem; border-radius: 14px; box-shadow: var(--shadow-card); }
+    h1 { text-align: center; color: #2e7d32; margin-bottom: 0.4rem; }
+    form { display: flex; flex-direction: column; gap: 1rem; }
+    label { font-weight: 600; margin-bottom: 0.25rem; display: block; }
+    select, input[type="text"], input[type="date"], input[type="file"] {
+      width: 100%; padding: 0.65rem; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 0.96rem;
+    }
+    .reason-list label { font-weight: 500; display: flex; align-items: center; gap: 8px; margin-bottom: 5px; cursor: pointer; }
+    .return-card { border: 1px solid var(--border-soft); padding: 1.2rem; border-radius: 10px; margin-bottom: 1rem; background: var(--bg-soft); }
+    .return-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-top: 1rem; }
+    @media (max-width: 520px) {
+      .container { margin: 1rem; padding: 1.25rem; }
+      .return-steps { grid-template-columns: repeat(2, 1fr); }
+    }
+    .cancel-btn { margin-top: 10px; background: #e53935; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-recycle"></i> E-Waste Returns</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="pickup.html">Pickups</a></li>
+        <li><a href="payment.html">Payments</a></li>
+        <li><a href="return.html">Returns</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h1>Return Request</h1>
+    <p style="text-align:center;color:var(--text-muted);margin-bottom:1.5rem;">Return eligible refurbished or purchased items within 7 days of purchase.</p>
+
+    <form id="return-form">
+      <div>
+        <label for="product">Select Product</label>
+        <select id="product" required><option value="">-- Select Purchased Product --</option></select>
+      </div>
+      <div><label for="purchase-date">Purchase Date</label><input type="date" id="purchase-date" required /></div>
+      <div>
+        <label>Reason for Return (Select all that apply)</label>
+        <div id="reasons" class="reason-list">
+          <label><input type="checkbox" value="Defective product"> Defective product</label>
+          <label><input type="checkbox" value="Wrong item received"> Wrong item received</label>
+          <label><input type="checkbox" value="Changed my mind"> Changed my mind</label>
+          <label><input type="checkbox" value="Damaged during shipping"> Damaged during shipping</label>
+          <label><input type="checkbox" value="Does not match description"> Does not match description</label>
+        </div>
+      </div>
+      <div>
+        <label for="condition">Product Condition</label>
+        <select id="condition" required>
+          <option value="">-- Select Condition --</option>
+          <option value="New">New</option><option value="Used">Used</option><option value="Damaged">Damaged</option>
+        </select>
+      </div>
+      <div>
+        <label for="refund-method">Preferred Refund Method</label>
+        <select id="refund-method" required>
+          <option value="">-- Select Refund Method --</option>
+          <option value="Original payment">Original payment method</option>
+          <option value="Wallet">Refund to E-Waste Wallet</option>
+        </select>
+      </div>
+      <div><label for="proof-image">Upload Proof Image (Optional)</label><input type="file" id="proof-image" accept="image/*"></div>
+      <button type="submit" class="cta-button-enhanced" style="width:100%;">Submit Return Request</button>
+    </form>
+
+    <div style="margin-top:2rem;">
+      <h2>Your Return Requests</h2>
+      <div id="return-list" style="margin-top:1rem;">Loading...</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, requireAuth, escapeHtml, formatInr, syncNavUser } = window.ewasteApp;
+    let products = [];
+
+    async function loadProducts() {
+      const data = await apiFetch('/api/catalog');
+      products = data.items || [];
+      const select = document.getElementById('product');
+      select.innerHTML = '<option value="">-- Select Purchased Product --</option>';
+      products.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${formatInr(p.base_price)})`;
+        select.appendChild(opt);
+      });
+    }
+
+    async function loadReturns() {
+      const data = await apiFetch('/api/returns');
+      const requests = data.returns || [];
+      const statuses = data.statuses || ['Submitted', 'Under Review', 'Approved', 'Refund Processed'];
+      const listEl = document.getElementById('return-list');
+      if (requests.length === 0) { listEl.innerHTML = '<p style="color:var(--text-muted);">No return requests yet.</p>'; return; }
+
+      listEl.innerHTML = requests.map(req => {
+        const currentIdx = statuses.indexOf(req.status);
+        const stepsHtml = statuses.map((step, i) => `
+          <div style="text-align:center;">
+            <div style="width:20px;height:20px;border-radius:50%;background:${i <= currentIdx ? '#2E7D32' : '#ccc'};margin:0 auto;"></div>
+            <p style="font-size:0.78rem;margin:0.4rem 0 0;font-weight:${i <= currentIdx ? '700' : '400'};">${escapeHtml(step)}</p>
+            ${req.timeline && req.timeline[step] ? `<p style="font-size:0.7rem;color:var(--text-muted);margin:2px 0 0;">${escapeHtml(req.timeline[step])}</p>` : ''}
+          </div>
+        `).join('');
+
+        return `
+          <div class="return-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <h3 style="margin:0;">${escapeHtml(req.product_name)}</h3>
+              <span style="font-weight:700;color:${req.status === 'Cancelled' ? '#e53935' : '#00C853'};">${escapeHtml(req.status)}</span>
+            </div>
+            <p style="margin:6px 0;font-size:0.9rem;"><strong>Reasons:</strong> ${escapeHtml((req.reasons || []).join(', '))}</p>
+            <p style="margin:4px 0;font-size:0.9rem;"><strong>Condition:</strong> ${escapeHtml(req.condition)} | <strong>Refund Method:</strong> ${escapeHtml(req.refund_method)} | <strong>Value:</strong> ${formatInr(req.refund_amount)}</p>
+            ${req.proof_image_url ? `<img src="${escapeHtml(req.proof_image_url)}" alt="Proof" style="max-height:80px;border-radius:6px;margin:6px 0;">` : ''}
+            <div class="return-steps">${stepsHtml}</div>
+            ${req.status !== 'Cancelled' && req.status !== 'Refund Processed' ? `<button class="cancel-btn" onclick="cancelReturn(${req.id})">Cancel Request</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.cancelReturn = async function (id) {
+      try { const res = await apiFetch(`/api/returns/${id}/cancel`, { method: 'PATCH' }); toast(res.message, 'info'); await loadReturns(); }
+      catch (err) { toast(err.message, 'error'); }
+    };
+
+    document.getElementById('return-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const productId = document.getElementById('product').value;
+      const product = products.find(p => String(p.id) === String(productId));
+      const purchaseDate = document.getElementById('purchase-date').value;
+      const reasons = Array.from(document.querySelectorAll('#reasons input:checked')).map(cb => cb.value);
+      const condition = document.getElementById('condition').value;
+      const refundMethod = document.getElementById('refund-method').value;
+      if (!product || !purchaseDate || reasons.length === 0 || !condition || !refundMethod) return toast('Please fill in all required fields.', 'error');
+
+      const formData = new FormData();
+      formData.append('productId', productId);
+      formData.append('productName', product.name);
+      formData.append('purchaseDate', purchaseDate);
+      formData.append('reasons', JSON.stringify(reasons));
+      formData.append('condition', condition);
+      formData.append('refundMethod', refundMethod);
+      const file = document.getElementById('proof-image').files[0];
+      if (file) formData.append('proofImage', file);
+
+      try {
+        const res = await apiFetch('/api/returns', { method: 'POST', body: formData });
+        toast(res.message, 'success');
+        e.target.reset();
+        await loadReturns();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await syncNavUser();
+      document.getElementById('purchase-date').max = new Date().toISOString().split('T')[0];
+      await loadProducts();
+      await loadReturns();
+    });
+  </script>
+</body>
+</html>

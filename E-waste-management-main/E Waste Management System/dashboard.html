@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1.2rem;
+      max-width: 1200px;
+      margin: 2rem auto 0;
+      padding: 0 2rem;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.3rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-left: 5px solid #4CAF50;
+    }
+    .kpi-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: #e8f5e9; color: #2e7d32;
+      display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+    }
+    .kpi-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; }
+
+    .tier-banner {
+      max-width: 1136px;
+      margin: 1.5rem auto 0;
+      padding: 0 2rem;
+    }
+    .tier-card {
+      background: linear-gradient(135deg, #1b5e20, #00897b);
+      color: #fff;
+      border-radius: 14px;
+      padding: 1.4rem 1.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 8px 22px rgba(27, 94, 32, 0.25);
+    }
+    .tier-bar-bg {
+      width: 240px; max-width: 100%; height: 10px; background: rgba(255,255,255,0.25);
+      border-radius: 10px; overflow: hidden; margin-top: 6px;
+    }
+    .tier-bar-fill { height: 100%; background: #a5d6a7; border-radius: 10px; transition: width 0.4s ease; }
+
+    .panel-box {
+      max-width: 1100px;
+      margin: 2rem auto;
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+      text-align: left;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 0.95rem;
+    }
+    .form-group input[type="radio"] { width: auto; margin-right: 5px; }
+    .payment-details { margin: 12px 0; padding: 14px; background: #f1f8e9; border-radius: 8px; border-left: 4px solid #4CAF50; }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 600px; }
+    .data-table th, .data-table td { padding: 11px 12px; border-bottom: 1px solid var(--border-soft); text-align: left; font-size: 0.92rem; }
+    .data-table th { background: #e8f5e9; color: #1b5e20; font-weight: 700; }
+    .badge-pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; background: #e3f2fd; color: #1565c0; }
+    .badge-pill.done { background: #e8f5e9; color: #2e7d32; }
+    .btn-sm { padding: 6px 12px; border: none; border-radius: 6px; background: #2e7d32; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
+    @media (max-width: 600px) {
+      .tier-banner { padding: 0 1rem; }
+      section[style*="padding:0 2rem"] { padding: 0 1rem !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-recycle"></i> E-Waste</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="pickup.html">Pickups</a></li>
+        <li><a href="payment.html">Payments</a></li>
+        <li><a href="return.html">Returns</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="#profile">Profile</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
+      <div>
+        <div class="kpi-label">E-Waste Wallet</div>
+        <div class="kpi-value" id="kpi-wallet">₹0</div>
+      </div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#00897b;">
+      <div class="kpi-icon" style="background:#e0f2f1;color:#00695c;"><i class="fas fa-award"></i></div>
+      <div>
+        <div class="kpi-label">Eco-Points</div>
+        <div class="kpi-value" id="kpi-points">0</div>
+      </div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#1e88e5;">
+      <div class="kpi-icon" style="background:#e3f2fd;color:#1565c0;"><i class="fas fa-leaf"></i></div>
+      <div>
+        <div class="kpi-label">CO₂ Saved</div>
+        <div class="kpi-value" id="kpi-co2">0 kg</div>
+      </div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#fb8c00;">
+      <div class="kpi-icon" style="background:#fff3e0;color:#ef6c00;"><i class="fas fa-shopping-cart"></i></div>
+      <div>
+        <div class="kpi-label">Cart Items</div>
+        <div class="kpi-value" id="kpi-cart">0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Eco Tier Progress Banner -->
+  <div class="tier-banner">
+    <div class="tier-card">
+      <div>
+        <div style="font-size:0.85rem;opacity:0.9;">Current Eco-Warrior Tier</div>
+        <div style="font-size:1.35rem;font-weight:800;"><i class="fas fa-medal"></i> <span id="tier-name">Seedling</span></div>
+        <div style="font-size:0.85rem;opacity:0.9;margin-top:2px;" id="tier-perk">Standard doorstep recycling</div>
+      </div>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;" id="tier-next-text">0 / 200 Eco-Points to Eco-Saver</div>
+        <div class="tier-bar-bg"><div class="tier-bar-fill" id="tier-bar" style="width:0%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="services" class="services" style="padding-bottom:2rem;">
+    <h2 id="welcome-heading">Welcome to Your Dashboard</h2>
+    <div class="service-cards">
+      <a href="sell.html" class="card-link">
+        <div class="card">
+          <i class="fas fa-recycle icon"></i>
+          <h3>Sell Your E-Waste</h3>
+          <p>List your e-waste items and get instant quality-based pricing.</p>
+          <span class="cta-button-enhanced" style="margin-top:10px;">Start Selling</span>
+        </div>
+      </a>
+      <a href="pickup.html" class="card-link">
+        <div class="card">
+          <i class="fas fa-calendar-alt icon"></i>
+          <h3>Schedule Pickup</h3>
+          <p>Book standard or express pickup and track live progress.</p>
+          <span class="cta-button-enhanced" style="margin-top:10px;">Schedule Now</span>
+        </div>
+      </a>
+      <a href="payment.html" class="card-link">
+        <div class="card">
+          <i class="fas fa-wallet icon"></i>
+          <h3>Payments &amp; Gateway</h3>
+          <p>Top up wallet, pay pickup fees via EcoPay, or withdraw payouts.</p>
+          <span class="cta-button-enhanced" style="margin-top:10px;">Payment Center</span>
+        </div>
+      </a>
+      <a href="return.html" class="card-link">
+        <div class="card">
+          <i class="fas fa-undo-alt icon"></i>
+          <h3>Return Request</h3>
+          <p>Return purchased products within 7 days with live tracking.</p>
+          <span class="cta-button-enhanced" style="margin-top:10px;">Request Return</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section style="padding:0 2rem;">
+    <div class="panel-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <h2 style="margin:0;"><i class="fas fa-truck" style="color:#4CAF50;"></i> Recent Pickups</h2>
+        <a href="pickup.html" class="btn-sm" style="text-decoration:none;">Open Full Tracker</a>
+      </div>
+      <div id="recent-pickups-container" class="table-responsive">
+        <p style="color:var(--text-muted);margin-top:1rem;">Loading pickups...</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dashboard" style="padding-top:1rem;padding-bottom:1rem;">
+    <h2>Quick Actions</h2>
+    <div class="dashboard-cards" style="max-width:900px;margin:1.5rem auto;">
+      <div class="card">
+        <i class="fas fa-user-edit icon"></i>
+        <h3>Profile &amp; Payout Bank</h3>
+        <p>Update your personal details and default payout method.</p>
+        <button class="cta-button-enhanced" onclick="document.getElementById('profile').scrollIntoView({behavior:'smooth'});">Edit Profile</button>
+      </div>
+      <div class="card">
+        <i class="fas fa-question-circle icon"></i>
+        <h3>Help Center &amp; Tickets</h3>
+        <p>Chat with E-Waste Assistant or track your support tickets.</p>
+        <a href="help.html" class="cta-button-enhanced" style="text-decoration:none;">Get Help</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="schedule-pickup" style="padding:0 2rem;">
+    <div class="panel-box">
+      <h2 style="margin-top:0;"><i class="fas fa-calendar-check" style="color:#4CAF50;"></i> Quick Schedule Pickup</h2>
+      <p style="color:var(--text-muted);margin-bottom:1.2rem;">Schedule a doorstep pickup for your cart items directly from your dashboard.</p>
+      <form id="pickup-form">
+        <div class="form-grid">
+          <div class="form-group"><label for="pickup-name">Full Name:</label><input type="text" id="pickup-name" required></div>
+          <div class="form-group"><label for="pickup-phone">Phone Number:</label><input type="tel" id="pickup-phone" required></div>
+          <div class="form-group"><label for="pickup-email">Email Address:</label><input type="email" id="pickup-email" required></div>
+          <div class="form-group"><label for="pickup-date">Preferred Pickup Date:</label><input type="date" id="pickup-date" required></div>
+          <div class="form-group">
+            <label for="pickup-time">Preferred Time Slot:</label>
+            <select id="pickup-time" required>
+              <option value="">Select a time slot</option>
+              <option value="9am-12pm">9:00 AM - 12:00 PM</option>
+              <option value="12pm-3pm">12:00 PM - 3:00 PM</option>
+              <option value="3pm-6pm">3:00 PM - 6:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label for="pickup-address">Full Address:</label><textarea id="pickup-address" rows="2" required></textarea></div>
+        <div class="form-group"><label for="pickup-notes">Additional Notes (Optional):</label><textarea id="pickup-notes" rows="2"></textarea></div>
+        <button type="submit" class="cta-button-enhanced">Schedule Pickup</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="profile" style="padding:0 2rem 3rem;">
+    <div class="panel-box">
+      <h2 style="margin-top:0;"><i class="fas fa-user-cog" style="color:#4CAF50;"></i> Edit Your Profile &amp; Payout Settings</h2>
+      <form id="profile-form">
+        <div class="form-grid">
+          <div class="form-group"><label for="name">Name:</label><input type="text" id="name" required></div>
+          <div class="form-group"><label for="email">Email:</label><input type="email" id="email" readonly></div>
+          <div class="form-group"><label for="mobile">Mobile No:</label><input type="tel" id="mobile" required></div>
+          <div class="form-group"><label for="country">Country:</label><input type="text" id="country" required></div>
+          <div class="form-group"><label for="state">State:</label><input type="text" id="state" required></div>
+          <div class="form-group"><label for="district">District:</label><input type="text" id="district" required></div>
+          <div class="form-group"><label for="taluka">Taluka:</label><input type="text" id="taluka"></div>
+          <div class="form-group"><label for="pincode">Pincode:</label><input type="text" id="pincode" required></div>
+          <div class="form-group"><label for="village">Village/City:</label><input type="text" id="village" required></div>
+          <div class="form-group"><label for="age">Age:</label><input type="number" id="age" min="13" max="120"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="payment-method">Default Payout Method:</label>
+          <select id="payment-method">
+            <option value="">Select</option>
+            <option value="UPI">UPI</option>
+            <option value="QR">QR Code</option>
+            <option value="Bank">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div id="upi-details" class="payment-details" style="display: none;">
+          <div class="form-group"><label for="upi-id">UPI ID:</label><input type="text" id="upi-id" placeholder="e.g., user@upi"></div>
+        </div>
+        <div id="qr-details" class="payment-details" style="display: none;">
+          <div class="form-group"><label for="qr-upload">Upload QR Code Image:</label><input type="file" id="qr-upload" accept="image/*"><div id="qr-preview" style="margin-top:8px;"></div></div>
+        </div>
+        <div id="bank-details" class="payment-details" style="display: none;">
+          <div class="form-grid">
+            <div class="form-group"><label for="account-number">Account Number:</label><input type="text" id="account-number"></div>
+            <div class="form-group"><label for="ifsc">IFSC Code:</label><input type="text" id="ifsc"></div>
+            <div class="form-group"><label for="bank-name">Bank Name:</label><input type="text" id="bank-name"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Gender:</label>
+          <div class="form-radio-group">
+            <label class="form-radio"><input type="radio" name="gender" value="Male"> Male</label>
+            <label class="form-radio"><input type="radio" name="gender" value="Female"> Female</label>
+            <label class="form-radio"><input type="radio" name="gender" value="Other"> Other</label>
+          </div>
+        </div>
+
+        <button type="submit" class="cta-button-enhanced">Save Profile</button>
+      </form>
+    </div>
+  </section>
+
+  <footer style="background:#263238;color:#cfd8dc;text-align:center;padding:1.5rem;">
+    <p>&copy; 2026 E-Waste Management Platform. All rights reserved.</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, requireAuth, escapeHtml, formatInr, syncNavUser } = window.ewasteApp;
+
+    document.getElementById('payment-method').addEventListener('change', function () {
+      const method = this.value;
+      document.getElementById('upi-details').style.display = method === 'UPI' ? 'block' : 'none';
+      document.getElementById('qr-details').style.display = method === 'QR' ? 'block' : 'none';
+      document.getElementById('bank-details').style.display = method === 'Bank' ? 'block' : 'none';
+    });
+
+    function populateProfile(user, ecoTier) {
+      document.getElementById('welcome-heading').textContent = `Welcome, ${user.name}`;
+      document.getElementById('kpi-wallet').textContent = formatInr(user.wallet_balance);
+      document.getElementById('kpi-points').textContent = user.eco_points || 0;
+      document.getElementById('kpi-co2').textContent = `${user.co2_saved_kg || 0} kg`;
+
+      if (ecoTier) {
+        document.getElementById('tier-name').textContent = ecoTier.name;
+        document.getElementById('tier-perk').textContent = ecoTier.perk;
+        const pts = Number(user.eco_points) || 0;
+        const pct = Math.min(100, Math.round((pts / ecoTier.nextThreshold) * 100));
+        document.getElementById('tier-bar').style.width = `${pct}%`;
+        document.getElementById('tier-next-text').textContent =
+          ecoTier.nextName === 'Max Tier'
+            ? `${pts} Eco-Points (Highest Tier Reached!)`
+            : `${pts} / ${ecoTier.nextThreshold} Eco-Points to ${ecoTier.nextName}`;
+      }
+
+      document.getElementById('name').value = user.name || '';
+      document.getElementById('email').value = user.email || '';
+      document.getElementById('mobile').value = user.phone || '';
+      document.getElementById('country').value = user.country || 'India';
+      document.getElementById('state').value = user.state || '';
+      document.getElementById('district').value = user.district || '';
+      document.getElementById('taluka').value = user.taluka || '';
+      document.getElementById('pincode').value = user.pincode || '';
+      document.getElementById('village').value = user.village || '';
+      document.getElementById('payment-method').value = user.payment_method || '';
+      document.getElementById('upi-id').value = user.upi_id || '';
+      document.getElementById('account-number').value = user.account_number || '';
+      document.getElementById('ifsc').value = user.ifsc || '';
+      document.getElementById('bank-name').value = user.bank_name || '';
+      document.getElementById('age').value = user.age || '';
+      if (user.gender) {
+        const radio = document.querySelector(`input[name="gender"][value="${user.gender}"]`);
+        if (radio) radio.checked = true;
+      }
+      if (user.qr_image_url) {
+        document.getElementById('qr-preview').innerHTML = `<img src="${escapeHtml(user.qr_image_url)}" alt="Saved QR" style="max-width:120px;border-radius:8px;border:1px solid #ccc;">`;
+      }
+      document.getElementById('payment-method').dispatchEvent(new Event('change'));
+
+      document.getElementById('pickup-name').value = user.name || '';
+      document.getElementById('pickup-phone').value = user.phone || '';
+      document.getElementById('pickup-email').value = user.email || '';
+      const addrParts = [user.village, user.district, user.state, user.pincode].filter(Boolean);
+      if (addrParts.length && !document.getElementById('pickup-address').value) {
+        document.getElementById('pickup-address').value = addrParts.join(', ');
+      }
+    }
+
+    function renderPickupsTable(pickups) {
+      const container = document.getElementById('recent-pickups-container');
+      if (!pickups || pickups.length === 0) {
+        container.innerHTML = `<p style="color:var(--text-muted);margin-top:1rem;">No pickups yet. <a href="sell.html" style="color:#2e7d32;font-weight:600;">Add items to your cart</a> and schedule a pickup!</p>`;
+        return;
+      }
+      const rows = pickups.map((p) => {
+        const isDone = p.status === 'Completed & Paid';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(p.tracking_id)}</strong></td>
+            <td>${escapeHtml(p.pickup_date)} (${escapeHtml(p.time_slot)})</td>
+            <td>${p.items.map(i => escapeHtml(i.name)).join(', ')}</td>
+            <td><strong>${formatInr(p.total_payout)}</strong></td>
+            <td><span class="badge-pill ${isDone ? 'done' : ''}">${escapeHtml(p.status)}</span></td>
+            <td>
+              ${!isDone && p.status !== 'Cancelled' ? `<button class="btn-sm" onclick="advancePickup(${p.id})">Next Step</button>` : isDone ? '<span style="color:#2e7d32;font-weight:600;"><i class="fas fa-check"></i> Settled</span>' : 'Cancelled'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      container.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr><th>Tracking ID</th><th>Schedule</th><th>Items</th><th>Net Payout</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function loadDashboard() {
+      const user = await requireAuth();
+      if (!user) return;
+      await syncNavUser();
+      const data = await apiFetch('/api/dashboard');
+      populateProfile(data.user, data.ecoTier);
+      document.getElementById('kpi-cart').textContent = data.cartCount || 0;
+      renderPickupsTable(data.pickups);
+    }
+
+    window.advancePickup = async function (id) {
+      try {
+        const res = await apiFetch(`/api/pickups/${id}/advance`, { method: 'POST' });
+        toast(res.message, 'success');
+        await loadDashboard();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    };
+
+    document.getElementById('profile-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('name', document.getElementById('name').value.trim());
+      formData.append('mobile', document.getElementById('mobile').value.trim());
+      formData.append('country', document.getElementById('country').value.trim());
+      formData.append('state', document.getElementById('state').value.trim());
+      formData.append('district', document.getElementById('district').value.trim());
+      formData.append('taluka', document.getElementById('taluka').value.trim());
+      formData.append('pincode', document.getElementById('pincode').value.trim());
+      formData.append('village', document.getElementById('village').value.trim());
+      formData.append('paymentMethod', document.getElementById('payment-method').value);
+      formData.append('upiId', document.getElementById('upi-id').value.trim());
+      formData.append('accountNumber', document.getElementById('account-number').value.trim());
+      formData.append('ifsc', document.getElementById('ifsc').value.trim());
+      formData.append('bankName', document.getElementById('bank-name').value.trim());
+      formData.append('gender', document.querySelector('input[name="gender"]:checked')?.value || '');
+      formData.append('age', document.getElementById('age').value);
+
+      const qrFile = document.getElementById('qr-upload').files[0];
+      if (qrFile) formData.append('qrImage', qrFile);
+
+      try {
+        const res = await apiFetch('/api/profile', { method: 'PUT', body: formData });
+        toast(res.message, 'success');
+        await loadDashboard();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('pickup-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/api/pickups', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('pickup-name').value.trim(),
+            phone: document.getElementById('pickup-phone').value.trim(),
+            email: document.getElementById('pickup-email').value.trim(),
+            address: document.getElementById('pickup-address').value.trim(),
+            date: document.getElementById('pickup-date').value,
+            time: document.getElementById('pickup-time').value,
+            notes: document.getElementById('pickup-notes').value.trim(),
+          },
+        });
+        toast(res.message, 'success');
+        document.getElementById('pickup-form').reset();
+        await loadDashboard();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('pickup-date').min = new Date().toISOString().split('T')[0];
+      loadDashboard();
+    });
+  </script>
+</body>
+</html>

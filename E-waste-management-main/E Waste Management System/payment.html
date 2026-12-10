@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments &amp; EcoPay Gateway - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .container { max-width: 1120px; margin: 1.8rem auto; padding: 0 1.5rem; }
+    .wallet-banner {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32, #00897b);
+      color: #fff; border-radius: 16px; padding: 1.8rem;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.2rem;
+      box-shadow: 0 10px 26px rgba(27,94,32,0.28); margin-bottom: 1.8rem;
+    }
+    .wallet-amount { font-size: clamp(1.8rem, 4vw, 2.3rem); font-weight: 800; margin-top: 0.3rem; }
+    .tabs { display: flex; gap: 0.8rem; margin-bottom: 1.4rem; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 0.8rem 1.4rem; border-radius: 50px; border: none; background: var(--bg-card); color: var(--text-main);
+      font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.08); font-size: 0.94rem;
+    }
+    .tab-btn.active { background: #00C853; color: #fff; }
+    .panel { display: none; background: var(--bg-card); border-radius: 16px; padding: 1.8rem; box-shadow: var(--shadow-card); margin-bottom: 1.8rem; }
+    .panel.active { display: block; }
+    .preset-pills { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.6rem 0 1rem; }
+    .preset-pill { padding: 0.45rem 1rem; border: 1px solid #4CAF50; border-radius: 20px; background: #f1f8e9; color: #1b5e20; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .preset-pill:hover { background: #4CAF50; color: #fff; }
+
+    .gw-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 3000; justify-content: center; align-items: center; padding: 1rem; }
+    .gw-backdrop.open { display: flex; }
+    .gw-modal { background: var(--bg-card); border-radius: 16px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+    .gw-header { background: linear-gradient(135deg, #0d47a1, #1565c0); color: #fff; padding: 1.2rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .gw-body { padding: 1.4rem; }
+    .gw-methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1.2rem; }
+    .gw-method-btn {
+      padding: 0.7rem 0.4rem; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--bg-soft); color: var(--text-main);
+      cursor: pointer; font-weight: 600; font-size: 0.82rem; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .gw-method-btn.active { border-color: #1565c0; background: #e3f2fd; color: #0d47a1; }
+    .gw-pane { display: none; }
+    .gw-pane.active { display: block; }
+    .qr-box { display: flex; align-items: center; gap: 1rem; background: var(--bg-soft); padding: 1rem; border-radius: 10px; border: 1px dashed #90caf9; margin-bottom: 1rem; flex-wrap: wrap; }
+    .card-preview { background: linear-gradient(135deg, #263238, #37474f); color: #fff; padding: 1.1rem; border-radius: 12px; margin-bottom: 1rem; font-family: monospace; }
+    .history-table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 680px; }
+    .history-table th, .history-table td { padding: 11px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; font-size: 0.9rem; }
+    .history-table th { background: #2e7d32; color: #fff; }
+    .status-tag { padding: 4px 10px; border-radius: 16px; font-size: 0.78rem; font-weight: 700; }
+    .status-Completed { background: #e8f5e9; color: #2e7d32; }
+    .status-Pending, .status-Initiated, .status-Processing { background: #fff3e0; color: #ef6c00; }
+
+    @media (max-width: 560px) {
+      .container { padding: 0 1rem; }
+      .panel { padding: 1.25rem; }
+      .gw-methods { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-recycle"></i> E-Waste Payments</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="pickup.html">Pickups</a></li>
+        <li><a href="payment.html">Payments</a></li>
+        <li><a href="return.html">Returns</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="wallet-banner">
+      <div>
+        <div style="font-size:0.9rem;opacity:0.9;">Available E-Waste Wallet Balance</div>
+        <div class="wallet-amount" id="wallet-balance">₹0</div>
+        <div style="font-size:0.85rem;opacity:0.9;margin-top:4px;">Instant payouts • Secure HMAC-SHA256 EcoPay Gateway</div>
+      </div>
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
+        <button class="cta-button" onclick="switchTab('gateway')"><i class="fas fa-bolt"></i> EcoPay Checkout</button>
+        <button class="cta-button" style="background:rgba(255,255,255,0.2);color:#fff;border:2px solid #fff;" onclick="switchTab('payout')"><i class="fas fa-hand-holding-usd"></i> Request Payout</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="gateway" onclick="switchTab('gateway')"><i class="fas fa-credit-card"></i> Payment Gateway</button>
+      <button class="tab-btn" data-tab="payout" onclick="switchTab('payout')"><i class="fas fa-university"></i> Seller Payouts</button>
+    </div>
+
+    <div class="panel active" id="tab-gateway">
+      <h2 style="margin-bottom:0.4rem;">EcoPay Payment Gateway Checkout</h2>
+      <p style="color:var(--text-muted);margin-bottom:1.5rem;">Pay pending pickup fees, top up your wallet, or pay for refurbished eco-services via UPI/QR, Cards, NetBanking, or Wallets.</p>
+
+      <form id="gateway-init-form" style="max-width:560px;">
+        <div class="form-group">
+          <label for="gw-purpose">Payment Purpose</label>
+          <select id="gw-purpose" class="form-input">
+            <option value="wallet_topup">E-Waste Wallet Top-Up (+15 Bonus Eco-Points)</option>
+            <option value="pickup_fee">Pay Pickup / Express Service Fee</option>
+            <option value="eco_store">Refurbished Device / Eco-Store Checkout</option>
+          </select>
+        </div>
+        <div class="form-group" id="gw-pickup-wrap" style="display:none;">
+          <label for="gw-tracking">Pickup Tracking ID</label>
+          <input type="text" id="gw-tracking" class="form-input" placeholder="e.g., EW123456AB">
+        </div>
+        <div class="form-group"><label for="gw-desc">Description</label><input type="text" id="gw-desc" class="form-input" value="E-Waste Wallet Top-Up" required></div>
+        <div class="form-group">
+          <label for="gw-amount">Amount (INR)</label>
+          <input type="number" id="gw-amount" class="form-input" value="500" min="10" max="500000" required>
+          <div class="preset-pills">
+            <button type="button" class="preset-pill" onclick="setGwAmount(200)">₹200</button>
+            <button type="button" class="preset-pill" onclick="setGwAmount(500)">₹500</button>
+            <button type="button" class="preset-pill" onclick="setGwAmount(1000)">₹1,000</button>
+            <button type="button" class="preset-pill" onclick="setGwAmount(2500)">₹2,500</button>
+          </div>
+        </div>
+        <button type="submit" class="cta-button-enhanced"><i class="fas fa-shield-alt"></i> Launch EcoPay Gateway</button>
+      </form>
+    </div>
+
+    <div class="panel" id="tab-payout">
+      <h2 style="margin-bottom:0.4rem;">Request Seller Payout / Withdraw Wallet</h2>
+      <p style="color:var(--text-muted);margin-bottom:1.5rem;">Receive money for sold e-waste items or withdraw directly from your E-Waste Wallet.</p>
+
+      <form id="payment-form" style="max-width:560px;">
+        <div class="form-group"><label for="product-name">Product / Payout Title:</label><input type="text" id="product-name" class="form-input" placeholder="e.g., MacBook Air M1 or Wallet Withdrawal" required></div>
+        <div class="form-group"><label for="product-price">Amount (INR):</label><input type="number" id="product-price" class="form-input" placeholder="Enter amount" min="1" required></div>
+        <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="withdraw-wallet"> Deduct from my E-Waste Wallet Balance</label></div>
+        <div class="form-group">
+          <label>Payout Method:</label>
+          <div class="form-radio-group">
+            <label class="form-radio"><input type="radio" name="method" value="UPI" checked> UPI</label>
+            <label class="form-radio"><input type="radio" name="method" value="QR"> QR Code</label>
+            <label class="form-radio"><input type="radio" name="method" value="Bank"> Bank Transfer</label>
+          </div>
+        </div>
+        <div id="upi-fields" class="method-fields">
+          <div class="form-group"><label for="upi-id">UPI ID:</label><input type="text" id="upi-id" class="form-input" placeholder="e.g., user@upi"></div>
+          <div class="form-group"><label for="upi-name">Account Holder Name:</label><input type="text" id="upi-name" class="form-input" placeholder="Your Name"></div>
+        </div>
+        <div id="qr-fields" class="method-fields" style="display: none;">
+          <div class="form-group"><label for="qr-image">Upload Your Receiving QR Code Image:</label><input type="file" id="qr-image" accept="image/*"></div>
+        </div>
+        <div id="bank-fields" class="method-fields" style="display: none;">
+          <div class="form-group"><label for="bank-acc">Account Number:</label><input type="text" id="bank-acc" class="form-input" placeholder="Account Number"></div>
+          <div class="form-group"><label for="bank-ifsc">IFSC Code:</label><input type="text" id="bank-ifsc" class="form-input" placeholder="e.g., SBIN0001234"></div>
+        </div>
+        <button type="submit" class="cta-button-enhanced" style="margin-top:1rem;"><i class="fas fa-paper-plane"></i> Submit Payout Request</button>
+      </form>
+    </div>
+
+    <div class="panel active" style="display:block;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;">
+        <h2 style="margin:0;"><i class="fas fa-history" style="color:#2e7d32;"></i> Payment &amp; Payout History</h2>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <select id="tx-filter" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-soft);">
+            <option value="all">All Transactions</option>
+            <option value="gateway">Gateway Checkouts</option>
+            <option value="payout">Seller Payouts</option>
+          </select>
+          <button type="button" id="export-csv-btn" class="cta-button-enhanced" style="padding:8px 14px;font-size:0.88rem;">
+            <i class="fas fa-file-csv"></i> Export CSV
+          </button>
+        </div>
+      </div>
+      <div id="history-list" class="table-responsive" style="margin-top:1rem;">Loading transactions...</div>
+    </div>
+  </div>
+
+  <!-- EcoPay Gateway Modal -->
+  <div class="gw-backdrop" id="gw-modal">
+    <div class="gw-modal">
+      <div class="gw-header">
+        <div>
+          <div style="font-size:0.8rem;opacity:0.85;">EcoPay Secure Checkout</div>
+          <div style="font-size:1.35rem;font-weight:800;" id="gw-modal-amount">₹500</div>
+          <div style="font-size:0.78rem;opacity:0.85;" id="gw-modal-order">Order ID: ...</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.82rem;background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:12px;" id="gw-timer">05:00</div>
+          <button onclick="closeGatewayModal()" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;margin-top:4px;">&times;</button>
+        </div>
+      </div>
+
+      <div class="gw-body" id="gw-checkout-view">
+        <div class="gw-methods">
+          <button type="button" class="gw-method-btn active" data-gw="UPI"><i class="fas fa-qrcode"></i> UPI / QR</button>
+          <button type="button" class="gw-method-btn" data-gw="Card"><i class="fas fa-credit-card"></i> Card</button>
+          <button type="button" class="gw-method-btn" data-gw="NetBanking"><i class="fas fa-university"></i> NetBanking</button>
+          <button type="button" class="gw-method-btn" data-gw="E-Waste Wallet"><i class="fas fa-wallet"></i> Wallet</button>
+        </div>
+
+        <div class="gw-pane active" id="pane-UPI">
+          <div class="qr-box">
+            <div id="dynamic-qr-svg"></div>
+            <div style="flex:1;min-width:160px;">
+              <div style="font-weight:700;color:#1565c0;">Scan with any UPI App</div>
+              <div style="font-size:0.82rem;color:var(--text-muted);margin:4px 0;">GPay • PhonePe • Paytm • BHIM</div>
+              <div style="font-size:0.75rem;color:#00C853;font-weight:600;">Instant HMAC verification</div>
+            </div>
+          </div>
+          <div class="form-group"><label for="gw-upi-id">Or Pay via UPI ID</label><input type="text" id="gw-upi-id" class="form-input" placeholder="e.g., yourname@okicici" value="demo@upi"></div>
+        </div>
+
+        <div class="gw-pane" id="pane-Card">
+          <div class="card-preview">
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;opacity:0.85;"><span>DEBIT / CREDIT CARD</span><span id="card-brand">VISA</span></div>
+            <div style="font-size:1.15rem;letter-spacing:2px;margin:12px 0;" id="card-num-preview">4111 •••• •••• 1111</div>
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;"><span id="card-holder-preview">CARD HOLDER</span><span id="card-exp-preview">12/29</span></div>
+          </div>
+          <div class="form-group"><label>Card Number</label><input type="text" id="gw-card-num" class="form-input" maxlength="19" value="4111 2222 3333 1111"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem;">
+            <div class="form-group"><label>Expiry</label><input type="text" id="gw-card-exp" class="form-input" value="12/29" maxlength="5"></div>
+            <div class="form-group"><label>CVV</label><input type="password" id="gw-card-cvv" class="form-input" value="123" maxlength="4"></div>
+            <div class="form-group"><label>3DS OTP</label><input type="text" id="gw-card-otp" class="form-input" value="123456"></div>
+          </div>
+          <div style="font-size:0.78rem;color:#1565c0;margin-bottom:0.8rem;">Sandbox Tip: Use 3D-Secure OTP <strong>123456</strong></div>
+        </div>
+
+        <div class="gw-pane" id="pane-NetBanking">
+          <div class="form-group">
+            <label for="gw-bank">Select Bank</label>
+            <select id="gw-bank" class="form-input">
+              <option value="State Bank of India">State Bank of India (SBI)</option>
+              <option value="HDFC Bank">HDFC Bank</option>
+              <option value="ICICI Bank">ICICI Bank</option>
+              <option value="Axis Bank">Axis Bank</option>
+              <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="gw-pane" id="pane-E-Waste Wallet">
+          <p style="padding:1rem;background:#e8f5e9;border-radius:8px;color:#1b5e20;font-weight:600;margin-bottom:1rem;">
+            Pay directly using your E-Waste Wallet balance (<span id="gw-wallet-avail">₹0</span> available).
+          </p>
+        </div>
+
+        <button type="button" class="cta-button-enhanced" id="gw-pay-now-btn" style="width:100%;">
+          <i class="fas fa-lock"></i> Pay &amp; Verify Securely
+        </button>
+      </div>
+
+      <div class="gw-body" id="gw-receipt-view" style="display:none;text-align:center;">
+        <i class="fas fa-check-circle" style="font-size:3.3rem;color:#00C853;margin-bottom:0.8rem;"></i>
+        <h2 style="color:#00C853;margin-bottom:0.4rem;">Payment Verified!</h2>
+        <p style="color:var(--text-muted);margin-bottom:1rem;" id="receipt-summary"></p>
+        <div style="background:var(--bg-soft);padding:1rem;border-radius:10px;text-align:left;font-size:0.88rem;margin-bottom:1.2rem;border:1px solid var(--border-soft);" id="receipt-details"></div>
+        <div style="display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap;">
+          <button class="cta-button-enhanced" onclick="window.print()">Print Receipt</button>
+          <button class="cta-button" style="border:1px solid var(--border-soft);" onclick="closeGatewayModal()">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, requireAuth, escapeHtml, formatInr, syncNavUser } = window.ewasteApp;
+    let currentUser = null;
+    let activeOrder = null;
+    let selectedGwMethod = 'UPI';
+    let allPayments = [];
+    let timerInterval = null;
+
+    window.switchTab = function (name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.getElementById('tab-gateway').classList.toggle('active', name === 'gateway');
+      document.getElementById('tab-payout').classList.toggle('active', name === 'payout');
+    };
+
+    window.setGwAmount = function (amt) { document.getElementById('gw-amount').value = amt; };
+
+    document.getElementById('gw-purpose').addEventListener('change', function () {
+      document.getElementById('gw-pickup-wrap').style.display = this.value === 'pickup_fee' ? 'block' : 'none';
+      const labels = { wallet_topup: 'E-Waste Wallet Top-Up', pickup_fee: 'E-Waste Pickup Fee Payment', eco_store: 'Eco-Store Refurbished Purchase' };
+      document.getElementById('gw-desc').value = labels[this.value] || 'EcoPay Checkout';
+    });
+
+    document.querySelectorAll('input[name="method"]').forEach(radio => {
+      radio.addEventListener('change', function () {
+        document.getElementById('upi-fields').style.display = this.value === 'UPI' ? 'block' : 'none';
+        document.getElementById('qr-fields').style.display = this.value === 'QR' ? 'block' : 'none';
+        document.getElementById('bank-fields').style.display = this.value === 'Bank' ? 'block' : 'none';
+      });
+    });
+
+    function generateQrSvg(text) {
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      const size = 21;
+      let cells = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+          let filled = false;
+          if (inFinder) {
+            const lr = r >= size - 7 ? r - (size - 7) : r;
+            const lc = c >= size - 7 ? c - (size - 7) : c;
+            filled = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          } else {
+            const v = (hash ^ (r * 31 + c * 17)) >>> 0;
+            filled = (v % 3) === 0 || ((r + c) % 5 === 0);
+          }
+          if (filled) cells += `<rect x="${c * 5}" y="${r * 5}" width="5" height="5" fill="#111827"/>`;
+        }
+      }
+      return `<svg width="110" height="110" viewBox="0 0 ${size * 5} ${size * 5}" style="background:#fff;padding:6px;border-radius:8px;border:1px solid #e0e0e0;">${cells}</svg>`;
+    }
+
+    document.querySelectorAll('.gw-method-btn').forEach(btn => {
+      btn.addEventListener('click', function () {
+        selectedGwMethod = this.dataset.gw;
+        document.querySelectorAll('.gw-method-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        document.querySelectorAll('.gw-pane').forEach(p => p.classList.remove('active'));
+        document.getElementById('pane-' + selectedGwMethod).classList.add('active');
+      });
+    });
+
+    document.getElementById('gw-card-num').addEventListener('input', function () {
+      const digits = this.value.replace(/\D/g, '').slice(0, 16);
+      this.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      document.getElementById('card-num-preview').textContent = digits ? this.value : '•••• •••• •••• ••••';
+      document.getElementById('card-brand').textContent = digits.startsWith('5') ? 'MASTERCARD' : digits.startsWith('6') ? 'RUPAY' : 'VISA';
+    });
+
+    function startCountdown() {
+      clearInterval(timerInterval);
+      let secs = 300;
+      timerInterval = setInterval(() => {
+        secs--;
+        if (secs <= 0) { clearInterval(timerInterval); return; }
+        document.getElementById('gw-timer').textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    window.closeGatewayModal = function () { clearInterval(timerInterval); document.getElementById('gw-modal').classList.remove('open'); };
+
+    document.getElementById('gateway-init-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/api/payments/gateway/create-order', {
+          method: 'POST',
+          body: {
+            purpose: document.getElementById('gw-purpose').value,
+            productName: document.getElementById('gw-desc').value.trim(),
+            amount: Number(document.getElementById('gw-amount').value),
+            pickupTrackingId: document.getElementById('gw-tracking').value.trim(),
+            method: selectedGwMethod,
+          },
+        });
+        activeOrder = res.order;
+        document.getElementById('gw-modal-amount').textContent = formatInr(activeOrder.amount);
+        document.getElementById('gw-modal-order').textContent = `Order ID: ${activeOrder.orderId}`;
+        document.getElementById('dynamic-qr-svg').innerHTML = generateQrSvg(activeOrder.upiQrPayload);
+        document.getElementById('gw-wallet-avail').textContent = formatInr(currentUser.wallet_balance);
+        document.getElementById('gw-checkout-view').style.display = 'block';
+        document.getElementById('gw-receipt-view').style.display = 'none';
+        document.getElementById('gw-modal').classList.add('open');
+        startCountdown();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    document.getElementById('gw-pay-now-btn').addEventListener('click', async () => {
+      if (!activeOrder) return;
+      let details = '', otp = '';
+      if (selectedGwMethod === 'UPI') {
+        const upi = document.getElementById('gw-upi-id').value.trim();
+        if (!upi.includes('@')) return toast('Please enter a valid UPI ID (e.g. name@upi)', 'error');
+        details = `UPI ID: ${upi}`;
+      } else if (selectedGwMethod === 'Card') {
+        const cardNum = document.getElementById('gw-card-num').value.replace(/\s/g, '');
+        if (cardNum.length < 12) return toast('Enter a valid card number', 'error');
+        otp = document.getElementById('gw-card-otp').value.trim();
+        details = `${document.getElementById('card-brand').textContent} ending ${cardNum.slice(-4)}`;
+      } else if (selectedGwMethod === 'NetBanking') {
+        details = `NetBanking: ${document.getElementById('gw-bank').value}`;
+      } else { details = 'Paid from E-Waste Wallet'; }
+
+      const btn = document.getElementById('gw-pay-now-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Signature...';
+
+      try {
+        const res = await apiFetch('/api/payments/gateway/verify', {
+          method: 'POST',
+          body: { orderId: activeOrder.orderId, method: selectedGwMethod, details, purpose: activeOrder.purpose, otp },
+        });
+        clearInterval(timerInterval);
+        document.getElementById('gw-checkout-view').style.display = 'none';
+        document.getElementById('gw-receipt-view').style.display = 'block';
+        document.getElementById('receipt-summary').textContent = `${formatInr(res.payment.amount)} settled via ${res.payment.method}`;
+        document.getElementById('receipt-details').innerHTML = `
+          <div><strong>Receipt No:</strong> ${escapeHtml(res.payment.receipt_no)}</div>
+          <div><strong>Order ID:</strong> ${escapeHtml(res.payment.gateway_order_id)}</div>
+          <div><strong>Payment ID:</strong> ${escapeHtml(res.payment.gateway_payment_id)}</div>
+          <div><strong>HMAC Signature:</strong> <code>${escapeHtml(res.signature.slice(0, 24))}...</code></div>
+          <div><strong>Updated Wallet:</strong> ${formatInr(res.walletBalance)}</div>
+        `;
+        currentUser.wallet_balance = res.walletBalance;
+        document.getElementById('wallet-balance').textContent = formatInr(res.walletBalance);
+        toast(res.message, 'success');
+        await loadPayments();
+      } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-lock"></i> Pay &amp; Verify Securely'; }
+    });
+
+    document.getElementById('payment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const method = document.querySelector('input[name="method"]:checked').value;
+      const formData = new FormData();
+      formData.append('productName', document.getElementById('product-name').value.trim());
+      formData.append('price', document.getElementById('product-price').value);
+      formData.append('method', method);
+      formData.append('withdrawFromWallet', document.getElementById('withdraw-wallet').checked);
+
+      if (method === 'UPI') formData.append('details', `UPI ID: ${document.getElementById('upi-id').value.trim()}, Name: ${document.getElementById('upi-name').value.trim()}`);
+      else if (method === 'Bank') formData.append('details', `A/C: ${document.getElementById('bank-acc').value.trim()}, IFSC: ${document.getElementById('bank-ifsc').value.trim()}`);
+      else {
+        const qrFile = document.getElementById('qr-image').files[0];
+        if (qrFile) formData.append('qrImage', qrFile);
+        formData.append('details', qrFile ? `QR Image: ${qrFile.name}` : 'QR Payout Request');
+      }
+
+      try {
+        const res = await apiFetch('/api/payments/payout', { method: 'POST', body: formData });
+        toast(res.message, 'success');
+        currentUser.wallet_balance = res.walletBalance;
+        document.getElementById('wallet-balance').textContent = formatInr(res.walletBalance);
+        e.target.reset();
+        await loadPayments();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    async function loadPayments() {
+      const data = await apiFetch('/api/payments');
+      allPayments = data.payments || [];
+      document.getElementById('wallet-balance').textContent = formatInr(data.walletBalance);
+      renderPayments();
+    }
+
+    function renderPayments() {
+      const filter = document.getElementById('tx-filter').value;
+      const list = filter === 'all' ? allPayments : allPayments.filter(p => p.flow_type === filter);
+      const container = document.getElementById('history-list');
+      if (list.length === 0) { container.innerHTML = '<p style="color:var(--text-muted);">No transactions found yet.</p>'; return; }
+
+      container.innerHTML = `
+        <table class="history-table">
+          <thead><tr><th>Receipt</th><th>Type</th><th>Description</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            ${list.map(tx => `
+              <tr>
+                <td><strong>${escapeHtml(tx.receipt_no)}</strong></td>
+                <td>${tx.flow_type === 'gateway' ? '<span style="color:#1565c0;font-weight:700;">Checkout</span>' : '<span style="color:#2e7d32;font-weight:700;">Payout</span>'}</td>
+                <td>${escapeHtml(tx.product_name)}<br><small style="color:var(--text-muted);">${escapeHtml(tx.details)}</small></td>
+                <td><strong>${formatInr(tx.amount)}</strong></td>
+                <td>${escapeHtml(tx.method)}</td>
+                <td><span class="status-tag status-${escapeHtml(tx.status)}">${escapeHtml(tx.status)}</span></td>
+                <td>${new Date(tx.created_at).toLocaleString()}</td>
+                <td><button onclick="deleteTx(${tx.id})" style="background:#e53935;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;">Delete</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      if (!allPayments.length) return toast('No transactions to export.', 'info');
+      const header = ['Receipt', 'Flow', 'Product', 'Amount_INR', 'Method', 'Status', 'Date'];
+      const rows = allPayments.map(tx => [
+        tx.receipt_no, tx.flow_type, `"${String(tx.product_name).replace(/"/g, '""')}"`,
+        tx.amount, tx.method, tx.status, tx.created_at,
+      ].join(','));
+      const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ewaste-statement.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('CSV Statement downloaded!', 'success');
+    });
+
+    window.deleteTx = async function (id) {
+      try { await apiFetch(`/api/payments/${id}`, { method: 'DELETE' }); toast('Transaction removed', 'info'); await loadPayments(); }
+      catch (err) { toast(err.message, 'error'); }
+    };
+
+    document.getElementById('tx-filter').addEventListener('change', renderPayments);
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+      await syncNavUser();
+      if (currentUser.upi_id) { document.getElementById('upi-id').value = currentUser.upi_id; document.getElementById('gw-upi-id').value = currentUser.upi_id; }
+      document.getElementById('upi-name').value = currentUser.name || '';
+      document.getElementById('card-holder-preview').textContent = (currentUser.name || 'USER').toUpperCase();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('pickup')) {
+        document.getElementById('gw-purpose').value = 'pickup_fee';
+        document.getElementById('gw-purpose').dispatchEvent(new Event('change'));
+        document.getElementById('gw-tracking').value = params.get('pickup');
+        document.getElementById('gw-desc').value = `Pickup Fee (${params.get('pickup')})`;
+        if (params.get('amount')) document.getElementById('gw-amount').value = params.get('amount');
+      }
+      await loadPayments();
+    });
+  </script>
+</body>
+</html>

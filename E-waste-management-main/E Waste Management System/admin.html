@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Operations Portal - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .wrap { max-width: 1280px; margin: 1.8rem auto; padding: 0 1.5rem; }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--bg-card); padding: 1.2rem; border-radius: 12px; box-shadow: var(--shadow-card); border-left: 4px solid #2e7d32; }
+    .stat-card .lbl { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+    .stat-card .val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+    .tabs { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .tab-btn { padding: 0.7rem 1.15rem; border: none; border-radius: 8px; background: var(--bg-card); color: var(--text-main); font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .tab-btn.active { background: #2E7D32; color: #fff; }
+    .panel { display: none; background: var(--bg-card); padding: 1.4rem; border-radius: 12px; box-shadow: var(--shadow-card); }
+    .panel.active { display: block; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border-soft); text-align: left; font-size: 0.88rem; }
+    th { background: #e8f5e9; color: #1b5e20; }
+    select, input { padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: 6px; font-size: 0.85rem; }
+    .btn-xs { padding: 6px 10px; border: none; border-radius: 6px; background: #2E7D32; color: #fff; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .btn-xs.danger { background: #e53935; }
+    @media (max-width: 600px) { .wrap { padding: 0 1rem; } .panel { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-shield-alt"></i> E-Waste Admin Ops</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="admin.html">Admin</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <div class="stats-row" id="admin-stats"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showAdminTab('pickups', this)">Pickups</button>
+      <button class="tab-btn" onclick="showAdminTab('payments', this)">Payments &amp; Payouts</button>
+      <button class="tab-btn" onclick="showAdminTab('returns', this)">Returns</button>
+      <button class="tab-btn" onclick="showAdminTab('tickets', this)">Support Tickets</button>
+      <button class="tab-btn" onclick="showAdminTab('catalog', this)">Catalog Manager</button>
+    </div>
+
+    <div class="panel active" id="panel-pickups"></div>
+    <div class="panel" id="panel-payments"></div>
+    <div class="panel" id="panel-returns"></div>
+    <div class="panel" id="panel-tickets"></div>
+    <div class="panel" id="panel-catalog"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, requireAuth, escapeHtml, formatInr } = window.ewasteApp;
+    let overview = null;
+
+    window.showAdminTab = function (name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+    };
+
+    async function loadAdmin() {
+      const user = await requireAuth();
+      if (!user) return;
+      if (user.role !== 'admin') {
+        toast('Admin access required', 'error');
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+        return;
+      }
+      overview = await apiFetch('/api/admin/overview');
+      renderStats();
+      renderPickups();
+      renderPayments();
+      renderReturns();
+      renderTickets();
+      renderCatalog();
+    }
+
+    function renderStats() {
+      document.getElementById('admin-stats').innerHTML = `
+        <div class="stat-card"><div class="lbl">Registered Users</div><div class="val">${overview.users.length}</div></div>
+        <div class="stat-card"><div class="lbl">Total Pickups</div><div class="val">${overview.pickups.length}</div></div>
+        <div class="stat-card"><div class="lbl">Transactions</div><div class="val">${overview.payments.length}</div></div>
+        <div class="stat-card"><div class="lbl">Open Tickets</div><div class="val">${overview.tickets.filter(t => t.status !== 'Resolved').length}</div></div>
+      `;
+    }
+
+    function renderPickups() {
+      const statuses = ['Scheduled Successfully', 'Collector Assigned', 'Picked Up', 'Processing & Inspection', 'Completed & Paid', 'Cancelled'];
+      document.getElementById('panel-pickups').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:1rem;">
+          <h3 style="margin:0;">All Pickup Orders</h3>
+          <input type="text" id="admin-pickup-filter" placeholder="Filter by Tracking ID or name..." style="min-width:220px;">
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Tracking ID</th><th>Customer</th><th>Schedule</th><th>Payout</th><th>Collector</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="admin-pickup-tbody"></tbody>
+          </table>
+        </div>
+      `;
+
+      function drawRows(filter = '') {
+        const f = filter.toLowerCase();
+        const rows = overview.pickups.filter(p => !f || p.tracking_id.toLowerCase().includes(f) || p.contact_name.toLowerCase().includes(f));
+        document.getElementById('admin-pickup-tbody').innerHTML = rows.map(p => `
+          <tr>
+            <td><strong>${escapeHtml(p.tracking_id)}</strong></td>
+            <td>${escapeHtml(p.contact_name)}<br><small>${escapeHtml(p.phone)}</small></td>
+            <td>${escapeHtml(p.pickup_date)} (${escapeHtml(p.time_slot)})</td>
+            <td>${formatInr(p.total_payout)}</td>
+            <td><input type="text" id="col-${p.id}" value="${escapeHtml(p.collector_name)}"></td>
+            <td><select id="pstat-${p.id}">${statuses.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+            <td><button class="btn-xs" onclick="updatePickup(${p.id})">Save</button></td>
+          </tr>
+        `).join('');
+      }
+      drawRows();
+      document.getElementById('admin-pickup-filter').addEventListener('input', (e) => drawRows(e.target.value));
+    }
+
+    window.updatePickup = async function (id) {
+      await apiFetch(`/api/admin/pickups/${id}`, {
+        method: 'PATCH',
+        body: { status: document.getElementById('pstat-' + id).value, collectorName: document.getElementById('col-' + id).value },
+      });
+      toast('Pickup updated!', 'success');
+      loadAdmin();
+    };
+
+    function renderPayments() {
+      document.getElementById('panel-payments').innerHTML = `
+        <h3>Payments &amp; Payouts</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Receipt</th><th>User</th><th>Flow</th><th>Product</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${overview.payments.map(tx => `
+                <tr>
+                  <td>${escapeHtml(tx.receipt_no)}</td>
+                  <td>${escapeHtml(tx.user_name)}<br><small>${escapeHtml(tx.user_email)}</small></td>
+                  <td>${escapeHtml(tx.flow_type)}</td>
+                  <td>${escapeHtml(tx.product_name)}</td>
+                  <td><strong>${formatInr(tx.amount)}</strong></td>
+                  <td>${escapeHtml(tx.method)}</td>
+                  <td><select id="txstat-${tx.id}">${['Pending', 'Processing', 'Completed', 'Rejected'].map(s => `<option value="${s}" ${tx.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+                  <td><button class="btn-xs" onclick="updatePayment(${tx.id})">Update</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.updatePayment = async function (id) {
+      await apiFetch(`/api/admin/payments/${id}`, { method: 'PATCH', body: { status: document.getElementById('txstat-' + id).value } });
+      toast('Payment status updated!', 'success');
+      loadAdmin();
+    };
+
+    function renderReturns() {
+      const rStats = ['Submitted', 'Under Review', 'Approved', 'Refund Processed', 'Cancelled'];
+      document.getElementById('panel-returns').innerHTML = `
+        <h3>Return &amp; Refund Requests</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>User</th><th>Product</th><th>Condition</th><th>Refund</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${overview.returns.map(r => `
+                <tr>
+                  <td>${escapeHtml(r.user_name)}</td>
+                  <td>${escapeHtml(r.product_name)}</td>
+                  <td>${escapeHtml(r.condition)}</td>
+                  <td>${formatInr(r.refund_amount)} (${escapeHtml(r.refund_method)})</td>
+                  <td><select id="rstat-${r.id}">${rStats.map(s => `<option value="${s}" ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+                  <td><button class="btn-xs" onclick="updateReturn(${r.id})">Save</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.updateReturn = async function (id) {
+      await apiFetch(`/api/admin/returns/${id}`, { method: 'PATCH', body: { status: document.getElementById('rstat-' + id).value } });
+      toast('Return updated!', 'success');
+      loadAdmin();
+    };
+
+    function renderTickets() {
+      document.getElementById('panel-tickets').innerHTML = `
+        <h3>Support Tickets</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>ID</th><th>Sender</th><th>Subject &amp; Message</th><th>Reply</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${overview.tickets.map(t => `
+                <tr>
+                  <td>#${t.id}</td>
+                  <td>${escapeHtml(t.name)}<br><small>${escapeHtml(t.email)}</small></td>
+                  <td><strong>${escapeHtml(t.subject)}</strong><br>${escapeHtml(t.message)}</td>
+                  <td><input type="text" id="treply-${t.id}" value="${escapeHtml(t.admin_reply || '')}" placeholder="Write reply..."></td>
+                  <td><select id="tstat-${t.id}">${['Open', 'In Progress', 'Resolved'].map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+                  <td><button class="btn-xs" onclick="updateTicket(${t.id})">Send</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.updateTicket = async function (id) {
+      await apiFetch(`/api/admin/tickets/${id}`, {
+        method: 'PATCH',
+        body: { status: document.getElementById('tstat-' + id).value, adminReply: document.getElementById('treply-' + id).value },
+      });
+      toast('Ticket updated!', 'success');
+      loadAdmin();
+    };
+
+    function renderCatalog() {
+      document.getElementById('panel-catalog').innerHTML = `
+        <h3>Add New Catalog Device</h3>
+        <form id="add-cat-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:1rem 0 1.5rem;">
+          <input type="text" id="cat-name" placeholder="Device Name" required>
+          <input type="text" id="cat-category" placeholder="Category (e.g., Laptop)" required>
+          <input type="number" id="cat-price" placeholder="Base Price ₹" required>
+          <input type="number" id="cat-weight" placeholder="Weight (g)" value="500">
+          <input type="number" id="cat-co2" placeholder="CO2 kg" value="20">
+          <button type="submit" class="btn-xs">Add Item</button>
+        </form>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Base Price</th><th>CO₂ Impact</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${overview.catalog.map(c => `
+                <tr>
+                  <td>${c.id}</td>
+                  <td>${escapeHtml(c.name)}</td>
+                  <td>${escapeHtml(c.category)}</td>
+                  <td>${formatInr(c.base_price)}</td>
+                  <td>${c.co2_impact_kg} kg</td>
+                  <td>${c.is_active ? 'Active' : 'Archived'}</td>
+                  <td>${c.is_active ? `<button class="btn-xs danger" onclick="archiveCatalog(${c.id})">Archive</button>` : '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('add-cat-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await apiFetch('/api/admin/catalog', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('cat-name').value.trim(),
+            category: document.getElementById('cat-category').value.trim(),
+            basePrice: Number(document.getElementById('cat-price').value),
+            weightGrams: Number(document.getElementById('cat-weight').value),
+            co2ImpactKg: Number(document.getElementById('cat-co2').value),
+          },
+        });
+        toast('Catalog item added!', 'success');
+        loadAdmin();
+      });
+    }
+
+    window.archiveCatalog = async function (id) {
+      await apiFetch(`/api/admin/catalog/${id}`, { method: 'DELETE' });
+      toast('Catalog item archived', 'info');
+      loadAdmin();
+    };
+
+    document.addEventListener('DOMContentLoaded', loadAdmin);
+  </script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help Center - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    .help-wrap { max-width: 1080px; margin: 1.8rem auto; padding: 0 1.5rem; }
+    .help-section { background: var(--bg-card); padding: 2rem; border-radius: 14px; box-shadow: var(--shadow-card); margin-bottom: 1.8rem; }
+    .contact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.1rem; margin: 1.4rem 0 2rem; }
+    .contact-card { background: var(--bg-soft); border-radius: 12px; padding: 1.4rem; text-align: center; border: 1px solid var(--border-soft); }
+    .contact-card i { font-size: 2rem; color: #00C853; margin-bottom: 0.7rem; }
+    .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 0.96rem; }
+    .chatbot-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.58); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 1rem; }
+    .chatbot-container { background: var(--bg-card); border-radius: 14px; width: 100%; max-width: 440px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,0.28); }
+    .chatbot-header { background: #2E7D32; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .chat-messages { flex: 1; padding: 15px; overflow-y: auto; max-height: 360px; display: flex; flex-direction: column; gap: 10px; }
+    .message { padding: 10px 14px; border-radius: 12px; max-width: 84%; font-size: 0.94rem; line-height: 1.4; }
+    .message.bot { background: #f1f8e9; color: #1b5e20; align-self: flex-start; }
+    .message.user { background: #2E7D32; color: #fff; align-self: flex-end; }
+    .chat-input { display: flex; padding: 12px; border-top: 1px solid var(--border-soft); gap: 8px; }
+    .chat-input input { flex: 1; padding: 10px; border: 1px solid var(--border-soft); border-radius: 8px; }
+    .ticket-card { border: 1px solid var(--border-soft); border-radius: 10px; padding: 1rem; margin-bottom: 0.8rem; background: var(--bg-soft); }
+    @media (max-width: 600px) { .help-wrap { padding: 0 1rem; } .help-section { padding: 1.25rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-recycle"></i> E-Waste Help Center</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="pickup.html">Pickups</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="help-wrap">
+    <section class="help-section">
+      <h2>Help Center &amp; Smart Support</h2>
+      <p style="color:var(--text-muted);text-align:center;">Reach our support team, chat with our live account-aware assistant, or track your support tickets.</p>
+
+      <div class="contact-cards">
+        <div class="contact-card">
+          <i class="fas fa-envelope"></i>
+          <h3>Email Us</h3>
+          <p>Direct inquiries &amp; bulk corporate pickups.</p>
+          <a href="mailto:support@ewaste.com" style="color:#00C853;font-weight:700;">support@ewaste.com</a>
+        </div>
+        <div class="contact-card">
+          <i class="fas fa-phone"></i>
+          <h3>Call Us</h3>
+          <p>Customer service (9 AM - 8 PM IST).</p>
+          <a href="tel:+919988776655" style="color:#00C853;font-weight:700;">+91 9988776655</a>
+        </div>
+        <div class="contact-card">
+          <i class="fas fa-robot"></i>
+          <h3>Smart Eco Assistant</h3>
+          <p>Check pickup status, wallet balance &amp; FAQs.</p>
+          <button class="cta-button-enhanced" id="start-chat">Start Live Chat</button>
+        </div>
+      </div>
+
+      <h3>Submit a Support Ticket</h3>
+      <form id="contact-form" style="margin-top:1rem;">
+        <div class="form-group"><label for="contact-name">Name:</label><input type="text" id="contact-name" required></div>
+        <div class="form-group"><label for="contact-email">Email:</label><input type="email" id="contact-email" required></div>
+        <div class="form-group"><label for="contact-subject">Subject:</label><input type="text" id="contact-subject" placeholder="e.g., Pickup delay or Payout question" required></div>
+        <div class="form-group"><label for="contact-message">Message:</label><textarea id="contact-message" rows="4" required></textarea></div>
+        <button type="submit" class="cta-button-enhanced"><i class="fas fa-paper-plane"></i> Submit Ticket</button>
+      </form>
+    </section>
+
+    <section class="help-section" id="my-tickets-section" style="display:none;">
+      <h3>Your Support Tickets</h3>
+      <div id="tickets-list" style="margin-top:1rem;"></div>
+    </section>
+
+    <section class="help-section">
+      <h3 style="margin-bottom:1rem;">Quick Help FAQs</h3>
+      <div class="faq-item">
+        <button type="button" class="faq-question">How do I track or reschedule a pickup? <i class="fas fa-chevron-down"></i></button>
+        <div class="faq-answer">Visit the Pickups page to search by your Tracking ID (`EW...`), view live progress steps, reschedule your slot, or download your printable Eco-Pickup Pass.</div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-question">Which payment gateway options are supported? <i class="fas fa-chevron-down"></i></button>
+        <div class="faq-answer">EcoPay Checkout supports UPI &amp; Live QR, Credit/Debit Cards (3D-Secure), NetBanking, and E-Waste Wallet. Seller payouts support UPI, QR Upload, and Bank Transfer.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Chatbot Modal -->
+  <div id="chatbot-modal" class="chatbot-modal">
+    <div class="chatbot-container">
+      <div class="chatbot-header">
+        <h3 style="margin:0;"><i class="fas fa-robot"></i> E-Waste Smart Assistant</h3>
+        <button id="close-chat" style="background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;">&times;</button>
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <div class="message bot">Hello! Ask me about your pickup status, wallet balance, payment gateway, returns, or selling devices!</div>
+      </div>
+      <div style="padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;background:var(--bg-soft);border-top:1px solid var(--border-soft);">
+        <button type="button" class="quick-ask" data-q="What is my pickup status?" style="font-size:0.75rem;padding:4px 8px;border-radius:12px;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);cursor:pointer;">Pickup Status</button>
+        <button type="button" class="quick-ask" data-q="Check my wallet balance" style="font-size:0.75rem;padding:4px 8px;border-radius:12px;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);cursor:pointer;">Wallet Balance</button>
+        <button type="button" class="quick-ask" data-q="What payment gateway options exist?" style="font-size:0.75rem;padding:4px 8px;border-radius:12px;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);cursor:pointer;">Payment Options</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chat-input" placeholder="Type your message...">
+        <button id="send-message" class="cta-button-enhanced" style="padding:8px 14px;">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, getCurrentUser, escapeHtml, syncNavUser } = window.ewasteApp;
+    const modal = document.getElementById('chatbot-modal');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+
+    document.getElementById('start-chat').addEventListener('click', () => { modal.style.display = 'flex'; });
+    document.getElementById('close-chat').addEventListener('click', () => { modal.style.display = 'none'; });
+
+    document.querySelectorAll('.faq-question').forEach(btn => {
+      btn.addEventListener('click', () => btn.closest('.faq-item').classList.toggle('open'));
+    });
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `message ${sender}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function sendChat(text) {
+      const msg = (text ?? chatInput.value).trim();
+      if (!msg) return;
+      addMessage(msg, 'user');
+      chatInput.value = '';
+      try {
+        const res = await apiFetch('/api/chat', { method: 'POST', body: { message: msg } });
+        addMessage(res.reply, 'bot');
+      } catch { addMessage('Unable to reach assistant right now.', 'bot'); }
+    }
+
+    document.getElementById('send-message').addEventListener('click', () => sendChat());
+    chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendChat(); });
+    document.querySelectorAll('.quick-ask').forEach(b => b.addEventListener('click', () => sendChat(b.dataset.q)));
+
+    async function loadMyTickets() {
+      try {
+        const data = await apiFetch('/api/support/tickets');
+        const tickets = data.tickets || [];
+        document.getElementById('my-tickets-section').style.display = 'block';
+        const listEl = document.getElementById('tickets-list');
+        if (tickets.length === 0) { listEl.innerHTML = '<p style="color:var(--text-muted);">No support tickets submitted yet.</p>'; return; }
+        listEl.innerHTML = tickets.map(t => `
+          <div class="ticket-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong>#${t.id} — ${escapeHtml(t.subject)}</strong>
+              <span style="padding:3px 10px;border-radius:12px;font-size:0.8rem;font-weight:700;background:${t.status === 'Resolved' ? '#e8f5e9' : '#fff3e0'};color:${t.status === 'Resolved' ? '#2e7d32' : '#ef6c00'};">${escapeHtml(t.status)}</span>
+            </div>
+            <p style="margin:6px 0;">${escapeHtml(t.message)}</p>
+            ${t.admin_reply ? `<div style="background:#e8f5e9;padding:8px 10px;border-radius:6px;font-size:0.9rem;color:#1b5e20;"><strong>Admin Reply:</strong> ${escapeHtml(t.admin_reply)}</div>` : ''}
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    document.getElementById('contact-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/api/support/tickets', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('contact-name').value.trim(),
+            email: document.getElementById('contact-email').value.trim(),
+            subject: document.getElementById('contact-subject').value.trim(),
+            message: document.getElementById('contact-message').value.trim(),
+          },
+        });
+        toast(res.message, 'success');
+        e.target.reset();
+        await loadMyTickets();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await getCurrentUser();
+      if (user) {
+        await syncNavUser();
+        document.getElementById('contact-name').value = user.name || '';
+        document.getElementById('contact-email').value = user.email || '';
+        await loadMyTickets();
+      }
+    });
+  </script>
+</body>
+</html>

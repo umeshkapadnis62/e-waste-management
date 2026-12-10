@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - E-Waste Management</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+   * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+    }
+
+    body {
+      background: url('assets/images/login-bg.jpeg') no-repeat center center fixed;
+      background-size: cover;
+      backdrop-filter: blur(5px);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .auth-container {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 14px;
+      padding: 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+      text-align: center;
+    }
+
+    .auth-container h2 {
+      color: #263238;
+      margin-bottom: 8px;
+      font-size: 24px;
+    }
+
+    .auth-sub {
+      color: #607d8b;
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 6px;
+      color: #455a64;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cfd8dc;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: border 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .input-group input:focus {
+      border-color: #00C853;
+      box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.15);
+    }
+
+    .cta-button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #00C853, #2E7D32);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      margin-top: 8px;
+    }
+
+    .cta-button:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .demo-box {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed #cfd8dc;
+    }
+
+    .demo-title {
+      font-size: 0.82rem;
+      color: #607d8b;
+      margin-bottom: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .demo-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .demo-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #cfd8dc;
+      background: #f5f7f8;
+      color: #263238;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .demo-btn:hover {
+      border-color: #00C853;
+      background: #e8f5e9;
+      color: #1b5e20;
+    }
+
+    .auth-container p {
+      color: #666;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    .auth-container a {
+      color: #2E7D32;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .auth-container a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <h2>Login to E-Waste</h2>
+    <p class="auth-sub">Access your marketplace, pickups, wallet &amp; payouts</p>
+    <form id="login-form">
+      <div class="input-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="Enter your email" required>
+      </div>
+      <div class="input-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+      </div>
+      <button type="submit" class="cta-button">Login</button>
+    </form>
+
+    <div class="demo-box">
+      <div class="demo-title">Quick Demo Access</div>
+      <div class="demo-actions">
+        <button type="button" class="demo-btn" id="demo-user-btn">
+          <i class="fas fa-user"></i> Demo User
+        </button>
+        <button type="button" class="demo-btn" id="demo-admin-btn">
+          <i class="fas fa-shield-alt"></i> Demo Admin
+        </button>
+      </div>
+    </div>
+
+    <p>Don't have an account? <a href="register.html">Register here</a></p>
+    <p style="margin-top:8px;"><a href="index.html"><i class="fas fa-arrow-left"></i> Back to Home</a></p>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="script.js"></script>
+  <script>
+    document.getElementById('demo-user-btn').addEventListener('click', () => {
+      document.getElementById('email').value = 'demo@ewaste.com';
+      document.getElementById('password').value = 'Demo@123';
+      document.getElementById('login-form').requestSubmit();
+    });
+    document.getElementById('demo-admin-btn').addEventListener('click', () => {
+      document.getElementById('email').value = 'admin@ewaste.com';
+      document.getElementById('password').value = 'Admin@123';
+      document.getElementById('login-form').requestSubmit();
+    });
+  </script>
+</body>
+</html>

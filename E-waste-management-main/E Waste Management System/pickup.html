@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Schedule &amp; Track Pickup | E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.8rem 1.5rem; }
+    header.page-header {
+      background: transparent !important; box-shadow: none !important; position: static !important;
+      color: var(--text-main) !important; text-align: center; padding: 0; margin-bottom: 1.8rem;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.5rem);
+      background: linear-gradient(to right, #00C853, #00897B);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      font-weight: 800; margin-bottom: 0.4rem;
+    }
+    .pickup-container { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.8rem; }
+    .date-time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 860px) { .pickup-container { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .date-time-grid { grid-template-columns: 1fr; } .container { padding: 1.2rem 1rem; } }
+
+    .card-box { background: var(--bg-card); border-radius: 14px; padding: 1.8rem; box-shadow: var(--shadow-card); }
+    .card-box h2 { margin-bottom: 1.1rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 0.75rem 0.9rem; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 0.96rem;
+    }
+    .btn-sm { padding: 0.5rem 0.9rem; font-size: 0.85rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; }
+
+    .cart-item { display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border-soft); }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item-img { width: 58px; height: 58px; background: #eceff1; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .cart-item-img img { max-width: 90%; max-height: 90%; object-fit: contain; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 0.7rem; font-size: 0.95rem; }
+    .summary-total { font-size: 1.15rem; font-weight: 800; border-top: 1px solid var(--border-soft); padding-top: 0.8rem; margin-top: 0.8rem; }
+
+    .pickup-status-section { margin-top: 2rem; }
+    .track-search { display: flex; gap: 0.7rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .track-search input { flex: 1; min-width: 200px; padding: 0.75rem 1rem; border: 1px solid var(--border-soft); border-radius: 8px; }
+
+    .status-card { border: 1px solid var(--border-soft); border-radius: 12px; padding: 1.3rem; margin-bottom: 1.1rem; background: var(--bg-soft); }
+    .status-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.7rem; }
+    .tracking-badge { background: #e8f5e9; color: #1b5e20; padding: 4px 12px; border-radius: 20px; font-weight: 700; font-size: 0.88rem; }
+    .progress-bar { width: 100%; height: 9px; background: #cfd8dc; border-radius: 5px; margin: 0.8rem 0; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(to right, #00C853, #1DE9B6); transition: width 0.35s ease; }
+    .status-steps { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin: 0.7rem 0; }
+    .status-step { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+    .status-step.active { color: #00C853; font-weight: 700; }
+    .status-step::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #b0bec5; }
+    .status-step.active::before { background: #00C853; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2500; justify-content: center; align-items: center; padding: 1rem; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-card); border-radius: 14px; padding: 1.8rem; width: 100%; max-width: 440px; position: relative; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo"><i class="fas fa-recycle"></i> E-Waste Pickup</a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="sell.html">Marketplace</a></li>
+        <li><a href="pickup.html">Pickups</a></li>
+        <li><a href="payment.html">Payments</a></li>
+        <li><a href="return.html">Returns</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="#logout" class="logout-trigger">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="container">
+    <header class="page-header">
+      <h1>Schedule &amp; Track Pickup</h1>
+      <p style="color:var(--text-muted);">Book doorstep collection for your e-waste cart and track, reschedule, or print your pass</p>
+    </header>
+
+    <div class="pickup-container">
+      <div class="card-box">
+        <h2><i class="fas fa-calendar-plus" style="color:#00C853;"></i> Pickup Details</h2>
+        <form id="pickupForm">
+          <div class="form-group"><label for="name">Full Name</label><input type="text" id="name" required></div>
+          <div class="form-group"><label for="phone">Phone Number</label><input type="tel" id="phone" required></div>
+          <div class="form-group"><label for="email">Email Address</label><input type="email" id="email" required></div>
+          <div class="form-group"><label for="address">Full Pickup Address</label><textarea id="address" rows="3" required placeholder="House/Flat No, Street, Landmark, City, Pincode"></textarea></div>
+          <div class="date-time-grid">
+            <div class="form-group"><label for="date">Preferred Pickup Date</label><input type="date" id="date" required></div>
+            <div class="form-group">
+              <label for="time">Preferred Time Slot</label>
+              <select id="time" required>
+                <option value="">Select time slot</option>
+                <option value="9am-12pm">9:00 AM - 12:00 PM</option>
+                <option value="12pm-3pm">12:00 PM - 3:00 PM</option>
+                <option value="3pm-6pm">3:00 PM - 6:00 PM</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="pickupType">Pickup Speed</label>
+            <select id="pickupType">
+              <option value="standard">Standard Eco-Pickup (Free above ₹5,000, else ₹200)</option>
+              <option value="express">Express Same-Day Pickup (₹199 via EcoPay Gateway)</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="productImage">Upload Product Photo (Optional)</label><input type="file" id="productImage" accept="image/*"></div>
+          <div class="form-group"><label for="notes">Additional Notes (Optional)</label><textarea id="notes" rows="2" placeholder="Gate instructions, floor number, etc."></textarea></div>
+          <button type="submit" class="cta-button-enhanced" style="width:100%;">
+            <i class="fas fa-calendar-check"></i> Confirm Pickup
+          </button>
+        </form>
+      </div>
+
+      <div class="card-box">
+        <h2><i class="fas fa-box-open" style="color:#00C853;"></i> Your Sell Cart</h2>
+        <div id="cart-items"></div>
+        <div class="summary-row"><span>Items Subtotal</span><span id="subtotal" style="font-weight:700;">₹0</span></div>
+        <div class="summary-row"><span>Pickup Charges</span><span id="pickup-fee" style="font-weight:700;">₹0</span></div>
+        <div class="summary-row summary-total"><span>Estimated Net Payout</span><span id="total" style="color:#00C853;">₹0</span></div>
+        <a href="sell.html" style="display:block;text-align:center;margin-top:1rem;color:#2e7d32;font-weight:600;text-decoration:none;">
+          + Add More Items from Marketplace
+        </a>
+      </div>
+    </div>
+
+    <div class="card-box pickup-status-section">
+      <h2><i class="fas fa-route" style="color:#00C853;"></i> Live Pickup Tracking</h2>
+      <div class="track-search">
+        <input type="text" id="tracking-search" placeholder="Search by Tracking ID (e.g., EW2026DEMO01)...">
+        <button class="btn-sm" id="search-track-btn" style="background:#2E7D32;color:#fff;">Track</button>
+        <button class="btn-sm" id="reset-track-btn" style="background:#eceff1;color:#263238;">Show All</button>
+      </div>
+      <div id="status-list"><p style="color:var(--text-muted);">Loading your pickup history...</p></div>
+    </div>
+  </div>
+
+  <!-- Reschedule Modal -->
+  <div class="modal-backdrop" id="resched-modal">
+    <div class="modal-box">
+      <button onclick="document.getElementById('resched-modal').classList.remove('open')" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--text-main);">&times;</button>
+      <h3 style="margin-bottom:1rem;">Reschedule Pickup</h3>
+      <form id="resched-form">
+        <input type="hidden" id="resched-id">
+        <div class="form-group"><label for="resched-date">New Date</label><input type="date" id="resched-date" required></div>
+        <div class="form-group">
+          <label for="resched-time">New Time Slot</label>
+          <select id="resched-time" required>
+            <option value="9am-12pm">9:00 AM - 12:00 PM</option>
+            <option value="12pm-3pm">12:00 PM - 3:00 PM</option>
+            <option value="3pm-6pm">3:00 PM - 6:00 PM</option>
+          </select>
+        </div>
+        <button type="submit" class="cta-button-enhanced" style="width:100%;">Save New Slot</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pickup Pass Modal -->
+  <div class="modal-backdrop" id="pass-modal">
+    <div class="modal-box" style="text-align:center;">
+      <button onclick="document.getElementById('pass-modal').classList.remove('open')" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--text-main);">&times;</button>
+      <h3 style="color:#2E7D32;margin-bottom:0.5rem;"><i class="fas fa-ticket-alt"></i> Eco-Pickup Pass</h3>
+      <div id="pass-content" style="text-align:left;font-size:0.92rem;line-height:1.6;margin:1rem 0;padding:1rem;border:1px dashed var(--border-soft);border-radius:10px;"></div>
+      <button class="cta-button-enhanced" onclick="window.print()"><i class="fas fa-print"></i> Print Pass</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const { apiFetch, toast, requireAuth, escapeHtml, formatInr, syncNavUser } = window.ewasteApp;
+    let cartSummary = { subtotal: 0, pickupFee: 0, totalPayout: 0 };
+    let loadedPickups = [];
+
+    async function loadCart() {
+      const data = await apiFetch('/api/cart');
+      const items = data.items || [];
+      cartSummary = data.summary || { subtotal: 0, pickupFee: 0, totalPayout: 0 };
+      const container = document.getElementById('cart-items');
+
+      if (items.length === 0) {
+        container.innerHTML = `<div style="text-align:center;padding:1.8rem 0;color:var(--text-muted);"><i class="fas fa-shopping-cart" style="font-size:2.4rem;margin-bottom:0.5rem;"></i><p>Your cart is empty. Scheduling will create a general e-waste pickup.</p></div>`;
+      } else {
+        container.innerHTML = items.map(item => `
+          <div class="cart-item">
+            <div class="cart-item-img"><img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}" onerror="this.src='assets/images/ewaste-hero.png'"></div>
+            <div style="flex:1;"><div style="font-weight:700;">${escapeHtml(item.name)}</div><div style="font-size:0.83rem;color:var(--text-muted);">${escapeHtml(item.quality)} • Qty ${item.quantity}</div></div>
+            <div style="font-weight:700;">${formatInr(item.unit_price * item.quantity)}</div>
+          </div>
+        `).join('');
+      }
+      updateFeePreview();
+    }
+
+    function updateFeePreview() {
+      const isExpress = document.getElementById('pickupType').value === 'express';
+      const fee = isExpress ? 199 : cartSummary.pickupFee;
+      const net = Math.max(0, cartSummary.subtotal - fee);
+      document.getElementById('subtotal').textContent = formatInr(cartSummary.subtotal);
+      document.getElementById('pickup-fee').textContent = fee === 0 ? 'FREE (₹0)' : formatInr(fee);
+      document.getElementById('total').textContent = formatInr(net);
+    }
+
+    document.getElementById('pickupType').addEventListener('change', updateFeePreview);
+
+    async function loadPickups(trackingId = '') {
+      const qs = trackingId ? `?trackingId=${encodeURIComponent(trackingId)}` : '';
+      const data = await apiFetch('/api/pickups' + qs);
+      loadedPickups = data.pickups || [];
+      const statuses = data.statuses || [];
+      const listEl = document.getElementById('status-list');
+
+      if (loadedPickups.length === 0) {
+        listEl.innerHTML = '<p style="color:var(--text-muted);">No pickup orders found.</p>';
+        return;
+      }
+
+      listEl.innerHTML = loadedPickups.map(p => {
+        const idx = statuses.indexOf(p.status);
+        const pct = p.status === 'Cancelled' ? 0 : Math.max(15, ((idx + 1) / statuses.length) * 100);
+        const isDone = p.status === 'Completed & Paid';
+        const isCancelled = p.status === 'Cancelled';
+        const canEdit = p.status === 'Scheduled Successfully';
+        const stepsHtml = statuses.map((st, i) => `<div class="status-step ${!isCancelled && i <= idx ? 'active' : ''}">${escapeHtml(st)}</div>`).join('');
+
+        return `
+          <div class="status-card">
+            <div class="status-header">
+              <div>
+                <span class="tracking-badge">${escapeHtml(p.tracking_id)}</span>
+                <span style="margin-left:8px;font-weight:700;color:${isCancelled ? '#e53935' : 'inherit'};">${escapeHtml(p.status)}</span>
+              </div>
+              <div style="font-size:0.88rem;color:var(--text-muted);">
+                <strong>${escapeHtml(p.pickup_date)}</strong> (${escapeHtml(p.time_slot)}) • Collector: <strong>${escapeHtml(p.collector_name)}</strong>
+              </div>
+            </div>
+            <div style="font-size:0.9rem;margin-bottom:0.5rem;">
+              <strong>Items:</strong> ${p.items.map(i => `${escapeHtml(i.name)} (x${i.quantity || 1})`).join(', ')} |
+              <strong>Net Payout:</strong> ${formatInr(p.total_payout)} |
+              <strong>CO₂ Impact:</strong> ${p.co2_saved_kg} kg
+            </div>
+            ${p.image_url ? `<div style="margin:6px 0;"><img src="${escapeHtml(p.image_url)}" alt="Uploaded device" style="max-height:80px;border-radius:6px;border:1px solid #ddd;"></div>` : ''}
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="status-steps">${stepsHtml}</div>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.85rem;">
+              ${!isDone && !isCancelled ? `<button class="btn-sm" style="background:#00897b;color:#fff;" onclick="advancePickup(${p.id})"><i class="fas fa-forward"></i> Advance Demo Step</button>` : isDone ? '<span style="color:#00C853;font-weight:700;"><i class="fas fa-check-circle"></i> Credited to Wallet</span>' : ''}
+              ${canEdit ? `<button class="btn-sm" style="background:#1565c0;color:#fff;" onclick="openReschedule(${p.id}, '${escapeHtml(p.pickup_date)}', '${escapeHtml(p.time_slot)}')"><i class="fas fa-clock"></i> Reschedule</button>` : ''}
+              ${canEdit ? `<button class="btn-sm" style="background:#e53935;color:#fff;" onclick="cancelPickup(${p.id})"><i class="fas fa-times"></i> Cancel</button>` : ''}
+              <button class="btn-sm" style="background:#455a64;color:#fff;" onclick="showPass(${p.id})"><i class="fas fa-ticket-alt"></i> Pickup Pass</button>
+              ${p.pickup_fee > 0 && !p.fee_paid && !isCancelled ? `<a href="payment.html?pickup=${encodeURIComponent(p.tracking_id)}&amount=${p.pickup_fee}" class="btn-sm" style="background:#fb8c00;color:#fff;text-decoration:none;"><i class="fas fa-credit-card"></i> Pay Fee (${formatInr(p.pickup_fee)})</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.advancePickup = async function (id) {
+      try {
+        const res = await apiFetch(`/api/pickups/${id}/advance`, { method: 'POST' });
+        toast(res.message, 'success');
+        await loadPickups(document.getElementById('tracking-search').value.trim());
+      } catch (err) { toast(err.message, 'error'); }
+    };
+
+    window.openReschedule = function (id, date, slot) {
+      document.getElementById('resched-id').value = id;
+      document.getElementById('resched-date').value = date;
+      document.getElementById('resched-date').min = new Date().toISOString().split('T')[0];
+      document.getElementById('resched-time').value = slot;
+      document.getElementById('resched-modal').classList.add('open');
+    };
+
+    document.getElementById('resched-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('resched-id').value;
+      try {
+        const res = await apiFetch(`/api/pickups/${id}`, {
+          method: 'PATCH',
+          body: { date: document.getElementById('resched-date').value, time: document.getElementById('resched-time').value },
+        });
+        toast(res.message, 'success');
+        document.getElementById('resched-modal').classList.remove('open');
+        await loadPickups();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    window.cancelPickup = async function (id) {
+      try {
+        const res = await apiFetch(`/api/pickups/${id}`, { method: 'PATCH', body: { action: 'cancel' } });
+        toast(res.message, 'info');
+        await loadPickups();
+      } catch (err) { toast(err.message, 'error'); }
+    };
+
+    window.showPass = function (id) {
+      const p = loadedPickups.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pass-content').innerHTML = `
+        <div><strong>Tracking ID:</strong> ${escapeHtml(p.tracking_id)}</div>
+        <div><strong>Status:</strong> ${escapeHtml(p.status)}</div>
+        <div><strong>Scheduled Slot:</strong> ${escapeHtml(p.pickup_date)} (${escapeHtml(p.time_slot)})</div>
+        <div><strong>Collector:</strong> ${escapeHtml(p.collector_name)}</div>
+        <div><strong>Address:</strong> ${escapeHtml(p.address)}</div>
+        <div><strong>Estimated Payout:</strong> ${formatInr(p.total_payout)}</div>
+      `;
+      document.getElementById('pass-modal').classList.add('open');
+    };
+
+    document.getElementById('pickupForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('name', document.getElementById('name').value.trim());
+      formData.append('phone', document.getElementById('phone').value.trim());
+      formData.append('email', document.getElementById('email').value.trim());
+      formData.append('address', document.getElementById('address').value.trim());
+      formData.append('date', document.getElementById('date').value);
+      formData.append('time', document.getElementById('time').value);
+      formData.append('pickupType', document.getElementById('pickupType').value);
+      formData.append('notes', document.getElementById('notes').value.trim());
+      const file = document.getElementById('productImage').files[0];
+      if (file) formData.append('productImage', file);
+
+      try {
+        const res = await apiFetch('/api/pickups', { method: 'POST', body: formData });
+        toast(res.message, 'success');
+        document.getElementById('pickupForm').reset();
+        await loadCart();
+        await loadPickups();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    document.getElementById('search-track-btn').addEventListener('click', () => loadPickups(document.getElementById('tracking-search').value.trim()));
+    document.getElementById('reset-track-btn').addEventListener('click', () => { document.getElementById('tracking-search').value = ''; loadPickups(); });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await syncNavUser();
+      document.getElementById('date').min = new Date().toISOString().split('T')[0];
+      document.getElementById('name').value = user.name || '';
+      document.getElementById('phone').value = user.phone || '';
+      document.getElementById('email').value = user.email || '';
+      const addr = [user.village, user.district, user.state, user.pincode].filter(Boolean).join(', ');
+      if (addr) document.getElementById('address').value = addr;
+      await loadCart();
+      await loadPickups();
+    });
+  </script>
+</body>
+</html>

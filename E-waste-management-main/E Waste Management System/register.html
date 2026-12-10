@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - E-Waste Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+    }
+
+    body {
+      background: url('assets/images/login-bg.jpeg') no-repeat center center fixed;
+      background-size: cover;
+      backdrop-filter: blur(5px);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .auth-container {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 14px;
+      padding: 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+      margin: 0;
+    }
+
+    .welcome-badge {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #1b5e20;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .auth-container a {
+      color: #2E7D32;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="welcome-badge"><i class="fas fa-gift"></i> Get ₹250 Welcome Bonus + 50 Eco-Points</div>
+    <h2>Register with E-Waste</h2>
+    <form id="register-form">
+      <div class="input-group">
+        <i class="fas fa-user icon"></i>
+        <input type="text" id="reg-name" placeholder="Full Name" required>
+      </div>
+      <div class="input-group">
+        <i class="fas fa-envelope icon"></i>
+        <input type="email" id="reg-email" placeholder="Email" required>
+      </div>
+      <div class="input-group">
+        <i class="fas fa-lock icon"></i>
+        <input type="password" id="reg-password" placeholder="Password (min 6 chars)" minlength="6" required>
+      </div>
+      <div class="input-group">
+        <i class="fas fa-phone icon"></i>
+        <input type="tel" id="reg-phone" placeholder="Phone Number" required>
+      </div>
+      <button type="submit" class="cta-button">Create Account</button>
+    </form>
+    <p>Already have an account? <a href="login.html">Login here</a></p>
+    <p style="margin-top:8px;"><a href="index.html"><i class="fas fa-arrow-left"></i> Back to Home</a></p>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
